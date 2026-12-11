@@ -1,0 +1,94 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f7fa">
+    <meta name="description" content="LE RAYON, le suivi du stock et des commandes de votre boutique.">
+    <link rel="manifest" href="{% static 'inventory/manifest.webmanifest' %}">
+    <link rel="stylesheet" href="{% static 'inventory/app.css' %}">
+    <title>{% block title %}LE RAYON{% endblock %}</title>
+  </head>
+  <body data-user-id="{{ request.user.pk }}">
+    {% if request.user.is_authenticated and membership %}
+      <div class="app-shell">
+        <aside class="sidebar">
+          <a class="brand" href="/" aria-label="LE RAYON, accueil">
+            <img class="brand-logo" src="{% static 'inventory/le_rayon_logo.png' %}" alt="">
+            <span>LE <strong>RAYON</strong></span>
+          </a>
+
+          <div class="store-picker">
+            <span class="eyebrow">BOUTIQUE ACTIVE</span>
+            <form method="get" action="/">
+              <label class="sr-only" for="business-picker">Choisir une boutique</label>
+              <select id="business-picker" name="business" aria-label="Choisir une boutique" onchange="this.form.submit()">
+                {% for item in memberships %}
+                  <option value="{{ item.business_id }}" {% if item.pk == membership.pk %}selected{% endif %}>{{ item.business.name }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </div>
+
+          <nav class="side-nav" aria-label="Navigation principale">
+            <a href="/?business={{ membership.business_id }}" class="{% if request.path == '/' %}active{% endif %}"><span aria-hidden="true">⌂</span> Vue d’ensemble</a>
+            <a href="/produits/?business={{ membership.business_id }}" class="{% if '/produits/' in request.path %}active{% endif %}"><span aria-hidden="true">▦</span> Produits</a>
+            <a href="/journal/?business={{ membership.business_id }}" class="{% if '/journal/' in request.path %}active{% endif %}"><span aria-hidden="true">↕</span> Mouvements</a>
+            <a href="/transferts/?business={{ membership.business_id }}" class="{% if '/transferts/' in request.path %}active{% endif %}"><span aria-hidden="true">⇄</span> Transferts</a>
+            {% if membership.role != 'cashier' %}
+              <span class="nav-caption">ACHATS &amp; PILOTAGE</span>
+              <a href="/commandes/?business={{ membership.business_id }}" class="{% if '/commandes/' in request.path %}active{% endif %}"><span aria-hidden="true">▤</span> Commandes</a>
+              <a href="/fournisseurs/?business={{ membership.business_id }}" class="{% if '/fournisseurs/' in request.path %}active{% endif %}"><span aria-hidden="true">◉</span> Fournisseurs</a>
+              <a href="/reapprovisionnement/?business={{ membership.business_id }}" class="{% if '/reapprovisionnement/' in request.path %}active{% endif %}"><span aria-hidden="true">⌁</span> Réapprovisionnement</a>
+              <a href="/historique/?business={{ membership.business_id }}" class="{% if '/historique/' in request.path %}active{% endif %}"><span aria-hidden="true">◷</span> Historique</a>
+            {% endif %}
+          </nav>
+
+          <div class="sidebar-bottom">
+            <div class="user-avatar">{{ request.user.first_name|first|default:request.user.email|first|upper }}</div>
+            <div class="user-meta">
+              <strong>{{ request.user.get_full_name|default:request.user.email }}</strong>
+              <small>{{ membership.get_role_display }}</small>
+            </div>
+            <form action="{% url 'stock-logout' %}" method="post">
+              {% csrf_token %}
+              <button class="icon-button" title="Se déconnecter" aria-label="Se déconnecter">↗</button>
+            </form>
+          </div>
+        </aside>
+
+        <main class="main-content">
+          <header class="topbar">
+            <div>
+              <span class="eyebrow">{{ business.name|default:membership.business.name }}</span>
+              <h1>{% block page_title %}Votre boutique{% endblock %}</h1>
+            </div>
+            <span class="role-chip">{{ membership.get_role_display }}</span>
+          </header>
+          {% if messages %}
+            <div class="messages" aria-live="polite">
+              {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+            </div>
+          {% endif %}
+          {% block content %}{% endblock %}
+          <footer class="page-footer"><strong>LE RAYON</strong><span>·</span> Vos stocks, suivis avec clarté.</footer>
+        </main>
+      </div>
+
+      <nav class="mobile-nav" aria-label="Navigation mobile">
+        <a href="/?business={{ membership.business_id }}" class="{% if request.path == '/' %}active{% endif %}"><span aria-hidden="true">⌂</span>Accueil</a>
+        <a href="/produits/?business={{ membership.business_id }}" class="{% if '/produits/' in request.path %}active{% endif %}"><span aria-hidden="true">▦</span>Produits</a>
+        <a href="/journal/?business={{ membership.business_id }}" class="{% if '/journal/' in request.path %}active{% endif %}"><span aria-hidden="true">↕</span>Journal</a>
+        {% if membership.role != 'cashier' %}
+          <a href="/commandes/?business={{ membership.business_id }}" class="{% if '/commandes/' in request.path %}active{% endif %}"><span aria-hidden="true">▤</span>Achats</a>
+        {% endif %}
+        <a href="/transferts/?business={{ membership.business_id }}" class="{% if '/transferts/' in request.path %}active{% endif %}"><span aria-hidden="true">⇄</span>Transferts</a>
+      </nav>
+      <div id="sync-status" class="sync-status" role="status" aria-live="polite"></div>
+      <script src="{% static 'inventory/queue-lock.js' %}" defer></script>
+      <script src="{% static 'inventory/app.js' %}" defer></script>
+    {% endif %}
+    {% block outside %}{% endblock %}
+  </body>
+</html>

@@ -1,0 +1,34 @@
+{% extends 'inventory/base.html' %}
+{% block title %}Fournisseurs · LE RAYON{% endblock %}
+{% block page_title %}Fournisseurs{% endblock %}
+{% block content %}
+  <section class="page-intro pastel-peach">
+    <div><span class="eyebrow">VOS PARTENAIRES</span><h2>Les contacts qui font avancer la boutique.</h2><p>Centralisez les coordonnées et les délais de livraison pour préparer vos achats plus vite.</p></div>
+    <span class="intro-mark" aria-hidden="true">◉</span>
+  </section>
+  <div class="dashboard-grid supplier-layout">
+    <section class="panel form-panel">
+      <div class="section-heading"><div><span class="eyebrow">NOUVEAU CONTACT</span><h2>Ajouter un fournisseur</h2><p class="muted">Les informations restent privées à cette boutique.</p></div></div>
+      <form method="post" class="product-form">
+        {% csrf_token %}<input type="hidden" name="business_id" value="{{ membership.business_id }}">
+        <div class="field"><label for="supplier-name">Nom du fournisseur</label><input id="supplier-name" name="name" maxlength="160" required value="{{ form.name.value|default:'' }}" placeholder="Ex. Distribution Abidjan" autocomplete="organization">{% for error in form.name.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <div class="field"><label for="supplier-phone">Téléphone <span class="muted">(facultatif)</span></label><input id="supplier-phone" name="phone" maxlength="40" value="{{ form.phone.value|default:'' }}" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="supplier-email">E-mail <span class="muted">(facultatif)</span></label><input id="supplier-email" name="email" maxlength="254" value="{{ form.email.value|default:'' }}" type="email" autocomplete="email">{% for error in form.email.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <div class="field"><label for="lead-time">Délai de livraison</label><div class="input-with-suffix"><input id="lead-time" name="lead_time_days" type="number" min="0" max="365" value="{{ form.lead_time_days.value|default:'0' }}" required><span>jours</span></div>{% for error in form.lead_time_days.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        <div class="form-actions"><button class="button primary">Enregistrer le fournisseur</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><span class="eyebrow">CARNET D’ADRESSES</span><h2>{{ suppliers|length }} fournisseur{{ suppliers|length|pluralize }}</h2></div><a class="button secondary" href="/commandes/?business={{ membership.business_id }}">Voir les commandes</a></div>
+      {% if suppliers %}
+        <div class="supplier-list">
+          {% for supplier in suppliers %}
+            <article class="supplier-card"><span class="supplier-avatar">{{ supplier.name|first|upper }}</span><div class="supplier-details"><strong>{{ supplier.name }}</strong><small>{% if supplier.phone %}{{ supplier.phone }}{% elif supplier.email %}{{ supplier.email }}{% else %}Aucun contact renseigné{% endif %}</small></div><span class="status-pill neutral">{{ supplier.lead_time_days }} j</span></article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state"><span>◉</span><strong>Votre carnet est encore vide.</strong><p>Ajoutez un contact ici : il pourra ensuite être associé à une commande.</p></div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

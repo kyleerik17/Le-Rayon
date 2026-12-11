@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+venv/
+db.sqlite3
+staticfiles/
+media/
+.pytest_cache/
+.coverage
+mobile/android/key.properties
+mobile/android/*.jks
+mobile/android/*.keystore
