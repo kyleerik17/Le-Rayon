@@ -1,102 +1,172 @@
 # LE RAYON
 
-StockPro est une application Django pour suivre le stock d’une ou plusieurs boutiques. Le projet inclut une interface web responsive et une API REST utilisable par un client mobile ou un outil tiers.
+<p align="center">
+  <img src="inventory/static/inventory/le_rayon_logo.png" alt="Logo LE RAYON" width="180">
+</p>
 
-## Fonctions disponibles
+<p align="center"><strong>Le stock de votre commerce, clair et maîtrisé.</strong><br>Une application de gestion pour suivre les produits, les ventes, les mouvements et les approvisionnements de plusieurs boutiques.</p>
 
-- Comptes avec adresse e-mail et mot de passe, et création initiale d’une entreprise.
-- Rôles d’entreprise : propriétaire, gérant, gestionnaire de stock et caissier.
-- Catalogue isolé par entreprise avec références, catégories, prix et seuils.
-- Unités d’achat et de suivi distinctes (ex. carton de 12 bouteilles).
-- Journal des entrées, ventes, pertes, ajustements et mouvements de transfert.
-- Contrôle du stock négatif, conversion des unités et traçabilité par compte.
-- Réapprovisionnement indicatif selon les seuils, budget facultatif et texte WhatsApp à partager manuellement.
-- Transfert inter-boutiques avec sortie à l’envoi et entrée après confirmation de réception.
-- Historique des actions et tableau de bord : niveaux bas, références et valeur estimée au coût d’achat.
-- Mise en attente chiffrée des ventes dans le navigateur en cas de coupure, puis synchronisation idempotente au retour du réseau.
+<p align="center">
+  <a href="https://github.com/kyleerik17/Le-Rayon/actions/workflows/quality.yml"><img src="https://github.com/kyleerik17/Le-Rayon/actions/workflows/quality.yml/badge.svg?branch=main" alt="Contrôles qualité"></a>
+  <img src="https://img.shields.io/badge/API-Django%20REST-0C7A62" alt="API Django REST">
+  <img src="https://img.shields.io/badge/langue-Fran%C3%A7ais-716FB7" alt="Documentation en français">
+</p>
 
-## Démarrage sous Windows
+## Pourquoi LE RAYON ?
 
-Dans PowerShell, depuis le dossier du projet :
+LE RAYON aide les commerces à garder une vue fiable sur leurs stocks et leurs opérations. Le projet comprend une interface web responsive et une API REST conçue pour communiquer avec l’application mobile et d’autres clients.
 
-    py -3.13 -m venv .venv
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install --upgrade pip
-    pip install -r requirements.txt
-    Copy-Item .env.example .env
+### Ce que le projet permet
 
-Ouvre ensuite .env et remplace SECRET_KEY par une valeur aléatoire réservée au développement local. Pour générer une clé :
+- **Gérer plusieurs boutiques** avec des données cloisonnées par entreprise et des rôles adaptés aux équipes.
+- **Tenir un catalogue précis** avec références, catégories, prix, unités de vente et conditionnements d’achat.
+- **Suivre les mouvements** : ventes, entrées, pertes, ajustements et transferts entre boutiques.
+- **Préparer les achats** avec des fournisseurs, des commandes et une mise à jour du stock à la réception.
+- **Repérer les besoins** avec un tableau de bord, des seuils de réapprovisionnement et une estimation de valeur du stock.
+- **Continuer en cas de coupure** : les ventes web en attente sont chiffrées localement et synchronisées de façon idempotente au retour du réseau.
+- **Garder une trace** des opérations sensibles dans un journal d’audit.
 
-    python -c "import secrets; print(secrets.token_urlsafe(64))"
+## Aperçu technique
 
-Conserve DEBUG=True uniquement en local. Puis :
+| Élément | Choix |
+| --- | --- |
+| Serveur et interface web | Django 5.2 |
+| API | Django REST Framework et JWT |
+| Base locale | SQLite |
+| Base de production | PostgreSQL avec TLS |
+| Cache de production | Redis avec TLS |
+| Interface web | Templates Django, CSS et JavaScript |
+| Client mobile | Flutter, présent dans le projet de développement local |
 
-    python manage.py migrate
-    python manage.py createsuperuser
-    python manage.py runserver
+> Ce dépôt GitHub publie le **backend Django et l’interface web**. Le dossier mobile n’est pas inclus dans ce dépôt.
 
-Ouvre http://127.0.0.1:8000/. Les comptes et les entreprises peuvent être créés via POST /api/auth/register/. L’interface d’administration se trouve sur /admin/.
+## Démarrer en local
 
-## Environnement
+### Prérequis
 
-- SECRET_KEY : clé privée Django, obligatoire.
-- DEBUG : False par défaut ; utiliser True uniquement sur une machine de développement.
-- ALLOWED_HOSTS : noms d’hôtes séparés par des virgules.
-- DATABASE_URL : URL PostgreSQL ; SQLite est utilisé en développement, mais le démarrage en production exige PostgreSQL avec TLS (`sslmode=require` au minimum).
-- CACHE_URL : URL Redis requise en production pour partager les limites de connexion entre processus ; utilise `rediss://` pour chiffrer la liaison.
-- SECURE_SSL_REDIRECT : activé obligatoirement en production ; configure le proxy pour transmettre correctement HTTPS.
-- CSRF_TRUSTED_ORIGINS : origines HTTPS autorisées si le site est derrière un domaine.
-- TRUST_PROXY_SSL_HEADER=True : uniquement si le reverse proxy de confiance renseigne X-Forwarded-Proto.
-- CORS_ALLOWED_ORIGINS : origines exactes des clients web tiers ; ne pas utiliser * avec des identifiants.
+- Python 3.13 ou une version compatible avec les dépendances du projet.
+- Git.
+- Node.js pour exécuter les vérifications JavaScript.
 
-Ne publie jamais .env ni les secrets de production. `.env.production.example` fournit un modèle avec valeurs factices ; remplace-les dans le gestionnaire de secrets de l’hébergeur. En production, les réglages échouent volontairement si la clé, les hôtes sans joker, PostgreSQL ou Redis ne sont pas configurés. Derrière un reverse proxy TLS de confiance, active `TRUST_PROXY_SSL_HEADER=True` uniquement s’il définit `X-Forwarded-Proto: https`.
+### Installation sous Windows
 
-## API
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
 
-Toutes les routes métier requièrent une session Django ou un jeton JWT.
+Génère une clé Django réservée au développement et place-la dans `.env` :
 
-- POST /api/auth/register/ — crée un compte et une entreprise.
-- POST /api/auth/token/ et POST /api/auth/token/refresh/ — jetons JWT.
-- GET /api/auth/me/ — profil du compte.
-- DELETE /api/auth/me/ — supprime le compte après nouvelle vérification du mot de passe et de l’adresse e-mail.
-- GET /api/businesses/mine/ — entreprises accessibles.
-- GET /api/inventory/dashboard/?business_id=ID — indicateurs de stock.
-- GET|POST /api/inventory/products/?business_id=ID — lister ou créer des produits.
-- PATCH /api/inventory/products/ID/ — modifier un produit.
-- GET|POST /api/inventory/movements/?business_id=ID — lire ou inscrire un mouvement.
-- GET|POST /api/inventory/transfers/?business_id=ID — lire ou préparer un transfert.
-- POST /api/inventory/transfers/ID/receive/ — confirmer la réception.
-- GET /api/inventory/audit/?business_id=ID — historique des actions.
-- GET /api/auth/csrf/ — jeton CSRF pour les appels de l’interface avec session.
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
 
-Pour un accès JWT, ajoute Authorization: Bearer <access_token>. Le navigateur utilise les sessions et la protection CSRF Django.
+Garde `DEBUG=True` uniquement sur ta machine locale, puis initialise la base et démarre le serveur :
 
-La suppression exige un corps JSON `{ "password": "…", "confirm_email": "…", "delete_business_data": true }`. La dernière valeur doit être `true` si le compte possède une boutique : ses produits, commandes, mouvements et historiques seront alors supprimés avec elle. Dans les autres entreprises, les opérations restent présentes mais l’identité de la personne est remplacée par « Compte supprimé ». La demande est refusée avec HTTP 409 si une boutique détenue est partagée ou liée à un transfert inter-entreprises ; il faut transférer sa propriété ou résoudre le transfert avant de réessayer. L’endpoint est limité à trois tentatives par heure.
+```powershell
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-## Rôles
+L’interface est disponible sur [http://127.0.0.1:8000/](http://127.0.0.1:8000/) et l’administration Django sur [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/).
+
+### Installation sous macOS ou Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+## Configuration
+
+Les variables principales se trouvent dans `.env.example`. Le fichier `.env.production.example` montre la forme de la configuration d’hébergement avec des valeurs fictives.
+
+| Variable | Usage |
+| --- | --- |
+| `SECRET_KEY` | Clé secrète Django ; obligatoire et privée. |
+| `DEBUG` | Active le mode développement ; doit être `False` en production. |
+| `ALLOWED_HOSTS` | Noms d’hôtes autorisés, séparés par des virgules. |
+| `DATABASE_URL` | PostgreSQL en production ; SQLite est utilisé localement si cette variable est absente. |
+| `CACHE_URL` | Redis partagé en production ; utiliser une URL `rediss://`. |
+| `CSRF_TRUSTED_ORIGINS` | Origines HTTPS autorisées pour la protection CSRF. |
+| `CORS_ALLOWED_ORIGINS` | Origines précises autorisées pour les clients web tiers. |
+| `TRUST_PROXY_SSL_HEADER` | À activer uniquement derrière un proxy de confiance configuré correctement. |
+
+En production, le serveur refuse les configurations qui n’imposent pas les prérequis de sécurité : `DEBUG=False`, hôtes explicites, PostgreSQL avec TLS, Redis avec TLS et redirection HTTPS.
+
+## API REST
+
+Les routes métier requièrent une session Django ou un jeton d’accès JWT.
+
+| Méthode | Route | Fonction |
+| --- | --- | --- |
+| `POST` | `/api/auth/register/` | Créer un compte et une première entreprise. |
+| `POST` | `/api/auth/token/` | Ouvrir une session JWT. |
+| `POST` | `/api/auth/token/refresh/` | Renouveler un jeton. |
+| `GET` / `DELETE` | `/api/auth/me/` | Lire le profil ou demander la suppression du compte. |
+| `GET` | `/api/businesses/mine/` | Lister les entreprises accessibles au compte. |
+| `GET` | `/api/inventory/dashboard/?business_id=ID` | Obtenir les indicateurs de stock. |
+| `GET` / `POST` | `/api/inventory/products/?business_id=ID` | Lister ou créer des produits. |
+| `PATCH` | `/api/inventory/products/ID/` | Modifier un produit. |
+| `GET` / `POST` | `/api/inventory/movements/?business_id=ID` | Lire ou enregistrer un mouvement. |
+| `GET` / `POST` | `/api/inventory/transfers/?business_id=ID` | Lister ou créer un transfert. |
+| `POST` | `/api/inventory/transfers/ID/receive/` | Confirmer la réception d’un transfert. |
+| `GET` | `/api/inventory/audit/?business_id=ID` | Consulter l’historique d’audit. |
+
+Pour l’authentification JWT, envoie `Authorization: Bearer <access_token>`. La suppression du compte demande une nouvelle vérification du mot de passe et de l’adresse e-mail ; la suppression des données d’une boutique détenue doit être confirmée explicitement.
+
+## Comptes et rôles
 
 | Rôle | Accès principal |
 | --- | --- |
-| Propriétaire / Gérant | Produits, mouvements, réapprovisionnement, transferts et historique |
-| Gestionnaire de stock | Produits et opérations de stock |
-| Caissier | Ventes uniquement |
+| Propriétaire | Gestion de l’entreprise et opérations de stock. |
+| Gérant | Gestion quotidienne de la boutique. |
+| Gestionnaire de stock | Catalogue, mouvements et approvisionnement. |
+| Caissier | Enregistrement des ventes. |
 
-Les comptes supplémentaires et leurs adhésions se gèrent pour l’instant via l’administration Django. Les contrôles d’accès sont vérifiés côté serveur, pas uniquement par les boutons visibles.
+Les contrôles d’accès sont appliqués côté serveur. Les adhésions supplémentaires se gèrent actuellement depuis l’administration Django.
 
-## Contrôles qualité
+## Vérifications
 
-    python manage.py check
-    python manage.py makemigrations --check --dry-run
-    python manage.py test
-    node --test tests_js/offline-queue-lock.test.cjs
-    node --check inventory/static/inventory/app.js
+À la racine du projet :
 
-## Limites à connaître avant mise en production
+```powershell
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+node --test tests_js/offline-queue-lock.test.cjs
+node --check inventory/static/inventory/app.js
+```
 
-- Le mode hors ligne chiffre les ventes en attente avec AES-GCM dans IndexedDB quand la page est déjà ouverte et que le navigateur fournit WebCrypto en contexte sécurisé (HTTPS/localhost). Il migre les anciennes files `localStorage`, puis les supprime après écriture réussie. Cela protège les données au repos, mais une faille XSS active pourrait toujours agir dans la session ; aucune page privée n’est mise en cache.
-- Le cache local du navigateur n’est pas une sauvegarde de la base. Configure des sauvegardes PostgreSQL automatisées et vérifie une restauration avant mise en production.
-- Le message WhatsApp est préparé puis partagé par la personne ; aucune commande fournisseur n’est envoyée automatiquement.
-- Les suggestions d’achat sont indicatives et reposent sur les seuils définis, pas sur une prévision de ventes ou une intégration fournisseur.
-- Les transferts exigent des produits correspondants avec la même unité de suivi dans les deux boutiques.
-- Utilise PostgreSQL en production. SQLite ne fournit pas les mêmes garanties de verrouillage des lignes pour des opérations de stock concurrentes.
-- Les frais, la comptabilité, la facturation, les paiements, l’invitation de collaborateurs et le déploiement ne sont pas configurés dans ce socle.
+Une GitHub Action exécute ces contrôles pour chaque pull request et chaque push sur `main`.
+
+## Sécurité et exploitation
+
+- Ne committe jamais `.env`, une clé privée, un keystore, une sauvegarde de base ou des données clients.
+- Utilise PostgreSQL et Redis avec TLS pour un déploiement de production. SQLite ne fournit pas les mêmes garanties de verrouillage pour les opérations de stock concurrentes.
+- Mets en place des sauvegardes PostgreSQL automatisées et vérifie périodiquement la restauration.
+- Le cache hors ligne du navigateur n’est pas une sauvegarde. Il ne met pas en cache les pages privées ; les ventes en attente sont chiffrées via AES-GCM quand le navigateur fournit WebCrypto en contexte sécurisé.
+- Pour signaler une vulnérabilité, suis les consignes de [SECURITY.md](SECURITY.md) et évite de publier les détails dans une issue publique.
+
+## État du produit
+
+Le dépôt fournit le socle applicatif backend et web. Il ne comprend pas encore l’hébergement de production, la configuration d’un domaine, les paiements, la comptabilité ni les invitations d’équipe en libre-service. Les suggestions d’achat sont indicatives et ne sont pas reliées automatiquement aux fournisseurs.
+
+## Contribuer
+
+Les propositions d’amélioration et corrections sont les bienvenues. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) pour préparer une branche et vérifier tes changements.
+
+## Licence
+
+Aucune licence open source n’est publiée pour le moment. Tous droits réservés ; demande l’autorisation avant de redistribuer ou de réutiliser ce code.
