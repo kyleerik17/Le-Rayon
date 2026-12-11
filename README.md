@@ -114,7 +114,7 @@ Les routes métier requièrent une session Django ou un jeton d’accès JWT.
 | `POST` | `/api/auth/register/` | Créer un compte et une première entreprise. |
 | `POST` | `/api/auth/token/` | Ouvrir une session JWT. |
 | `POST` | `/api/auth/token/refresh/` | Renouveler un jeton. |
-| `GET` / `DELETE` | `/api/auth/me/` | Lire le profil ou demander la suppression du compte. |
+| `GET` | `/api/auth/me/` | Lire le profil du compte connecté. |
 | `GET` | `/api/businesses/mine/` | Lister les entreprises accessibles au compte. |
 | `GET` | `/api/inventory/dashboard/?business_id=ID` | Obtenir les indicateurs de stock. |
 | `GET` / `POST` | `/api/inventory/products/?business_id=ID` | Lister ou créer des produits. |
@@ -124,7 +124,7 @@ Les routes métier requièrent une session Django ou un jeton d’accès JWT.
 | `POST` | `/api/inventory/transfers/ID/receive/` | Confirmer la réception d’un transfert. |
 | `GET` | `/api/inventory/audit/?business_id=ID` | Consulter l’historique d’audit. |
 
-Pour l’authentification JWT, envoie `Authorization: Bearer <access_token>`. La suppression du compte demande une nouvelle vérification du mot de passe et de l’adresse e-mail ; la suppression des données d’une boutique détenue doit être confirmée explicitement.
+Pour l’authentification JWT, envoie `Authorization: Bearer <access_token>`. Le navigateur utilise les sessions Django et la protection CSRF.
 
 ## Comptes et rôles
 
