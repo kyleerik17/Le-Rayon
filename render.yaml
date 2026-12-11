@@ -1,11 +1,10 @@
 services:
   - type: web
-    name: le-rayon-api
+    name: Le-Rayon
     runtime: python
-    plan: 0.5c-512mb
-    region: frankfurt
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    preDeployCommand: python manage.py migrate --noinput
+    plan: free
+    region: virginia
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
     startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
     healthCheckPath: /admin/login/
     envVars:
@@ -14,7 +13,7 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: ALLOWED_HOSTS
-        value: le-rayon-api.onrender.com
+        value: le-rayon.onrender.com
       - key: DATABASE_URL
         fromDatabase:
           name: le-rayon-db
@@ -35,16 +34,13 @@ services:
 
   - type: keyvalue
     name: le-rayon-cache
-    region: frankfurt
+    region: virginia
     plan: free
     ipAllowList: []
-    maxmemoryPolicy: allkeys-lru
-    persistenceMode: off
 
 databases:
   - name: le-rayon-db
     databaseName: lerayon
-    region: frankfurt
-    plan: 0.1c-256mb
-    diskSizeGB: 1
+    region: virginia
+    plan: free
     ipAllowList: []
