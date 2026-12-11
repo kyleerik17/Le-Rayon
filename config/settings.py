@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from datetime import timedelta
+from urllib.parse import urlsplit
 import dj_database_url
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
@@ -11,6 +12,9 @@ load_dotenv(BASE_DIR / ".env")
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", "").split(",") if host.strip()]
+render_external_hostname = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+if render_external_hostname and render_external_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_external_hostname)
 if not SECRET_KEY:
     raise ImproperlyConfigured("Définis SECRET_KEY dans le fichier .env.")
 if not DEBUG and (
@@ -42,6 +46,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -112,18 +117,35 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 cache_url = os.getenv("CACHE_URL")
+cache_url_parts = urlsplit(cache_url) if cache_url else None
+render_internal_cache = (
+    bool(render_external_hostname)
+    and cache_url_parts is not None
+    and cache_url_parts.scheme == "redis"
+    and (cache_url_parts.hostname or "").startswith("red-")
+)
 if not DEBUG and not cache_url:
     raise ImproperlyConfigured(
         "Configure CACHE_URL avec Redis pour appliquer les limites de connexion en production."
     )
-if not DEBUG and cache_url and not cache_url.startswith("rediss://"):
-    raise ImproperlyConfigured("En production, CACHE_URL doit utiliser Redis avec TLS (rediss://).")
+if not DEBUG and cache_url and not (
+    cache_url.startswith("rediss://") or render_internal_cache
+):
+    raise ImproperlyConfigured(
+        "En production, CACHE_URL doit utiliser Redis avec TLS ou le réseau privé Render."
+    )
 if cache_url:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": cache_url}}
 else:
